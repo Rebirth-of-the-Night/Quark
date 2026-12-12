@@ -21,7 +21,8 @@ import java.util.Random;
 public class CrystalCaveGenerator implements IWorldGenerator {
 
 	private final DimensionConfig dims;
-	
+	private int areaMinX, areaMinZ;
+
 	public CrystalCaveGenerator(DimensionConfig dims) {
 		this.dims = dims;
 	}
@@ -31,8 +32,10 @@ public class CrystalCaveGenerator implements IWorldGenerator {
 		if (random.nextDouble() > CrystalCaves.crystalCaveRarity || !dims.canSpawnHere(world))
 			return;
 
-		int x = chunkX * 16 + random.nextInt(16);
-		int z = chunkZ * 16 + random.nextInt(16);
+		int x = chunkX * 16 + 8 + random.nextInt(16);
+		int z = chunkZ * 16 + 8 + random.nextInt(16);
+		areaMinX = chunkX * 16;
+		areaMinZ = chunkZ * 16;
 
 		for (int i = 15; i < 50; i++) {
 			BlockPos pos = new BlockPos(x, i, z);
@@ -88,6 +91,13 @@ public class CrystalCaveGenerator implements IWorldGenerator {
 		}
 	}
 
+	// Caves are longer than the populated 2x2 chunk area; one block of margin keeps neighbor updates inside it too
+	private boolean isInPopulationArea(BlockPos pos) {
+		int x = pos.getX() - areaMinX;
+		int z = pos.getZ() - areaMinZ;
+		return x >= 1 && x <= 30 && z >= 1 && z <= 30;
+	}
+
 	private void hollowOut(World world, BlockPos source, Random rand, int width, IBlockState crystal1, IBlockState crystal2) {
 		List<BlockPos> crystals = new ArrayList<>();
 		
@@ -96,6 +106,8 @@ public class CrystalCaveGenerator implements IWorldGenerator {
 			for (int j = -width; j <= width; j++)
 				for (int k = -width; k <= width; k++) {
 					BlockPos pos = source.add(i, j, k);
+					if (!isInPopulationArea(pos))
+						continue;
 					int dist = i * i + j * j + k * k;
 
 					if (dist < max) {

@@ -30,6 +30,7 @@ import vazkii.quark.building.feature.VanillaWalls;
 import vazkii.quark.world.block.*;
 import vazkii.quark.world.block.slab.BlockBasicStoneSlab;
 import vazkii.quark.world.world.UndergroundBiomeGenerator;
+import vazkii.quark.world.world.OncePerChunkTracker;
 import vazkii.quark.world.world.underground.*;
 
 import java.util.ArrayList;
@@ -236,6 +237,8 @@ public class UndergroundBiomes extends Feature {
 		}
 	}
 
+	private final OncePerChunkTracker generatedChunks = new OncePerChunkTracker();
+
 	@SubscribeEvent
 	public void onOreGenerate(OreGenEvent.GenerateMinable event) {
 		if (event.getType() == EventType.DIRT) {
@@ -243,6 +246,8 @@ public class UndergroundBiomes extends Feature {
 			BlockPos pos = event.getPos();
 			
 			Chunk chunk = world.getChunk(pos);
+			if (!generatedChunks.firstVisit(world, chunk.x, chunk.z))
+				return;
 
 			for (UndergroundBiomeGenerator gen : biomes)
 				gen.generate(chunk.x, chunk.z, world);

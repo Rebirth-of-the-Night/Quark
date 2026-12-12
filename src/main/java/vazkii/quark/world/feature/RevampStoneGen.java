@@ -37,6 +37,7 @@ import vazkii.quark.world.block.BlockMarble;
 import vazkii.quark.world.block.BlockSlate;
 import vazkii.quark.world.block.slab.BlockBasicStoneSlab;
 import vazkii.quark.world.world.StoneInfoBasedGenerator;
+import vazkii.quark.world.world.OncePerChunkTracker;
 
 public class RevampStoneGen extends Feature {
 
@@ -57,6 +58,7 @@ public class RevampStoneGen extends Feature {
 
 	public static StoneInfo graniteInfo, dioriteInfo, andesiteInfo, marbleInfo, limestoneInfo, jasperInfo, slateInfo;
 	private static List<StoneInfoBasedGenerator> generators;
+	private final OncePerChunkTracker generatedChunks = new OncePerChunkTracker();
 	
 	private Queue<Runnable> deferedInit = new ArrayDeque<>();
 
@@ -182,7 +184,9 @@ public class RevampStoneGen extends Feature {
 		World world = event.getWorld();
 		BlockPos pos = event.getPos();
 		Chunk chunk = world.getChunk(pos);
-		
+		if (!generatedChunks.firstVisit(world, chunk.x, chunk.z))
+			return;
+
 		for (StoneInfoBasedGenerator gen : generators)
 			gen.generate(chunk.x, chunk.z, world);
 	}
