@@ -91,11 +91,11 @@ public class CrystalCaveGenerator implements IWorldGenerator {
 		}
 	}
 
-	// Caves are longer than the populated 2x2 chunk area; one block of margin keeps neighbor updates inside it too
+	// Caves are longer than the populated 2x2 chunk area; updated neighbors such as liquids read their own neighbors, hence two blocks of margin
 	private boolean isInPopulationArea(BlockPos pos) {
 		int x = pos.getX() - areaMinX;
 		int z = pos.getZ() - areaMinZ;
-		return x >= 1 && x <= 30 && z >= 1 && z <= 30;
+		return x >= 2 && x <= 29 && z >= 2 && z <= 29;
 	}
 
 	private void hollowOut(World world, BlockPos source, Random rand, int width, IBlockState crystal1, IBlockState crystal2) {
