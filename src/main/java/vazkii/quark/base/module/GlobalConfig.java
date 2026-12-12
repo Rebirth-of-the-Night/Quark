@@ -11,9 +11,6 @@ public final class GlobalConfig {
 	public static boolean enableVariants;
 	public static boolean enableQButton;
 	public static boolean qButtonOnRight;
-	public static boolean usePistonLogicRepl;
-	
-	public static int pistonPushLimit;
 	
 	public static Property qButtonProp;
 
@@ -56,13 +53,6 @@ public final class GlobalConfig {
 		qButtonOnRight = ConfigHelper.loadPropBool("q Button on the Right", category,
 				"Set this to true to move the q button to the right of the buttons, instead\n"
 				+ "of to the left as it is by default.", false);
-		
-		usePistonLogicRepl = ConfigHelper.loadPropBool("Use Piston Logic Replacement", category, 
-				"Set this to false to disable quark's piston logic replacement. This will disable quark's piston features.\n"
-				+ "This is intended only if you're having issues, it's not recommended you touch it otherwise.", true);
-		
-		pistonPushLimit = ConfigHelper.loadPropInt("Piston Push Limit", category, 
-				"Note that if you turn off 'Use Piston Logic Replacement', this value will not apply.", 12);
 	}
 	
 	public static void changeConfig(String category, String key, String value, Property.Type type, boolean saveToFile) {

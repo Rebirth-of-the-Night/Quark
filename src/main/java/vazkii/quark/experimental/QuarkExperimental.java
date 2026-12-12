@@ -25,7 +25,6 @@ public class QuarkExperimental extends Module {
 		registerFeature(new ColoredLights(), false);
 		registerFeature(new ReactiveCursor(), false);
 		registerFeature(new ParrotsSayDespacito(), false);
-		registerFeature(new CollateralPistonMovement(), false);
 		registerFeature(new FramedBlocks(), false);
 		registerFeature(new TextureDump(), "Dump texture atlases", false);
 		registerFeature(new BetterNausea(), false);

@@ -28,6 +28,7 @@ public class QuarkMixinPlugin implements IMixinConfigPlugin {
 	private Configuration config;
 	private boolean hasOptifine;
 	private boolean hasRenderLib;
+	private boolean hasPistonApi;
 
 	@Override
 	public void onLoad(String mixinPackage) {
@@ -35,10 +36,15 @@ public class QuarkMixinPlugin implements IMixinConfigPlugin {
 		config = new Configuration(new File(Launch.minecraftHome, "config/quark.cfg"));
 		hasOptifine = Launch.classLoader.getResource("optifine/OptiFineTweaker.class") != null;
 		hasRenderLib = Launch.classLoader.getResource("meldexun/renderlib/asm/RenderLibPlugin.class") != null;
+		hasPistonApi = Launch.classLoader.getResource("git/jbredwards/piston_api/mod/PistonAPI.class") != null;
 	}
 
 	@Override
 	public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+		// Piston API replaces TileEntityPiston.update and calls the push and pull items hook itself
+		if (hasPistonApi && mixinClassName.startsWith("vazkii.quark.mixin.pistonspushpullitems."))
+			return false;
+
 		AnnotationNode toggle = getAnnotation(getAnnotations(mixinClassName), TOGGLE_DESC);
 		if (toggle == null)
 			return true;
