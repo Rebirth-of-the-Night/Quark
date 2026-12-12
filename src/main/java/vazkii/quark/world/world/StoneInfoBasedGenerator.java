@@ -56,9 +56,13 @@ public class StoneInfoBasedGenerator extends MultiChunkFeatureGenerator {
 	@Override
 	public void generateChunkPart(BlockPos src, Random random, int chunkX, int chunkZ, World world) {
 		StoneInfo info = infoSupplier.get();
-		forEachChunkBlock(chunkX, chunkZ, info.lowerBound - info.clusterSize, info.upperBound + info.clusterSize, (pos) -> {
-			if (canPlaceBlock(world, pos) && pos.distanceSq(src) < (info.clusterSize * info.clusterSize))
-				world.setBlockState(pos, state, 0);
+		int radius = info.clusterSize;
+		int radiusSq = radius * radius;
+		int minY = Math.max(info.lowerBound - radius, src.getY() - radius);
+		int maxY = Math.min(info.upperBound + radius, src.getY() + radius);
+		forEachChunkBlockNear(chunkX, chunkZ, src, radius, radius, minY, maxY, (pos) -> {
+			if (pos.distanceSq(src) < radiusSq && canPlaceBlock(world, pos))
+				world.setBlockState(pos, state, 16);
 		});
 	}
 	
