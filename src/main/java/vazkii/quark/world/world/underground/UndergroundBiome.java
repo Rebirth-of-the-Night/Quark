@@ -36,7 +36,7 @@ public abstract class UndergroundBiome {
 
 	public void fill(World world, BlockPos pos, UndergroundBiomeGenerationContext context) {
 		IBlockState state = world.getBlockState(pos);
-		if (state.getBlockHardness(world, pos) == -1 || world.canBlockSeeSky(pos))
+		if (state.getBlockHardness(world, pos) == -1 || canBlockSeeSky(world, pos, context))
 			return;
 
 		if (isFloor(world, pos, state)) {
@@ -45,13 +45,52 @@ public abstract class UndergroundBiome {
 		} else if (isCeiling(world, pos, state)) {
 			context.ceilingList.add(pos);
 			fillCeiling(world, pos, state);
-		} else if (isWall(world, pos, state)) {
-			context.wallMap.put(pos, getBorderSide(world, pos));
-			fillWall(world, pos, state);
-		} else if (isInside(state)) {
-			context.insideList.add(pos);
-			fillInside(world, pos, state);
+		} else {
+			EnumFacing wallSide = getWallSide(world, pos, state);
+			if (wallSide != null) {
+				context.wallMap.put(pos, wallSide);
+				fillWall(world, pos, state);
+			} else if (isInside(state)) {
+				context.insideList.add(pos);
+				fillInside(world, pos, state);
+			}
 		}
+	}
+
+	// Same result as World#canBlockSeeSky, but the column scan below sea level is done once per column.
+	// Positions are visited bottom-up per column, so blocks filled so far never lie above a later position.
+	private static boolean canBlockSeeSky(World world, BlockPos pos, UndergroundBiomeGenerationContext context) {
+		int seaLevel = world.getSeaLevel();
+		if (pos.getY() >= seaLevel)
+			return world.canSeeSky(pos);
+
+		int column = (pos.getX() & 15) << 4 | (pos.getZ() & 15);
+		int blockedBelowOrAt = context.skyBlockingY[column];
+		if (blockedBelowOrAt == UndergroundBiomeGenerationContext.UNKNOWN) {
+			blockedBelowOrAt = findSkyBlockingY(world, pos.getX(), pos.getZ(), seaLevel);
+			context.skyBlockingY[column] = blockedBelowOrAt;
+		}
+		return pos.getY() >= blockedBelowOrAt;
+	}
+
+	private static int findSkyBlockingY(World world, int x, int z, int seaLevel) {
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, seaLevel, z);
+		if (!world.canSeeSky(pos))
+			return Integer.MAX_VALUE;
+
+		for (int y = seaLevel - 1; y >= 0; y--) {
+			pos.setY(y);
+			IBlockState state = world.getBlockState(pos);
+			if (state.getLightOpacity(world, pos) > 0 && !state.getMaterial().isLiquid())
+				return y;
+		}
+		return Integer.MIN_VALUE + 1;
+	}
+
+	private EnumFacing getWallSide(World world, BlockPos pos, IBlockState state) {
+		if (!state.isFullBlock() || !state.isOpaqueCube() || !STONE_PREDICATE.test(state))
+			return null;
+		return getBorderSide(world, pos, state);
 	}
 
 	public abstract void fillFloor(World world, BlockPos pos, IBlockState state);
@@ -111,7 +150,7 @@ public abstract class UndergroundBiome {
 			return false;
 
 		BlockPos upPos = pos.up();
-		return world.isAirBlock(upPos) || world.getBlockState(upPos).getBlock().isReplaceable(world, upPos);
+		return isOpen(world, upPos);
 	}
 
 	public boolean isCeiling(World world, BlockPos pos, IBlockState state) {
@@ -119,7 +158,7 @@ public abstract class UndergroundBiome {
 			return false;
 
 		BlockPos downPos = pos.down();
-		return world.isAirBlock(downPos) || world.getBlockState(downPos).getBlock().isReplaceable(world, downPos);
+		return isOpen(world, downPos);
 	}
 
 	public boolean isWall(World world, BlockPos pos, IBlockState state) {
@@ -130,12 +169,20 @@ public abstract class UndergroundBiome {
 	}
 
 	public EnumFacing getBorderSide(World world, BlockPos pos) {
+		return getBorderSide(world, pos, world.getBlockState(pos));
+	}
+
+	private static boolean isOpen(World world, BlockPos pos) {
 		IBlockState state = world.getBlockState(pos);
+		return state.getBlock().isAir(state, world, pos) || state.getBlock().isReplaceable(world, pos);
+	}
+
+	private static EnumFacing getBorderSide(World world, BlockPos pos, IBlockState state) {
 		for (EnumFacing facing : EnumFacing.HORIZONTALS) {
 			BlockPos offsetPos = pos.offset(facing);
 			IBlockState stateAt = world.getBlockState(offsetPos);
 			
-			if (state != stateAt && world.isAirBlock(offsetPos) || stateAt.getBlock().isReplaceable(world, offsetPos))
+			if (state != stateAt && stateAt.getBlock().isAir(stateAt, world, offsetPos) || stateAt.getBlock().isReplaceable(world, offsetPos))
 				return facing;
 		}
 

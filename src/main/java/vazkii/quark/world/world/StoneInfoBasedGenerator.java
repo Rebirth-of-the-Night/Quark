@@ -5,6 +5,8 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 import vazkii.quark.base.handler.BiomeTypeConfigHandler;
 import vazkii.quark.world.feature.RevampStoneGen.StoneInfo;
 
@@ -62,10 +64,23 @@ public class StoneInfoBasedGenerator extends MultiChunkFeatureGenerator {
 		int maxY = Math.min(info.upperBound + radius, src.getY() + radius);
 		forEachChunkBlockNear(chunkX, chunkZ, src, radius, radius, minY, maxY, (pos) -> {
 			if (pos.distanceSq(src) < radiusSq && canPlaceBlock(world, pos))
-				world.setBlockState(pos, state, 16);
+				replaceStone(world, pos);
 		});
 	}
 	
+	// Stone variants share light and shape with the stone they replace, so the full setBlockState update is not needed.
+	// Like before, clients are not notified: chunks being populated have not been sent yet.
+	private void replaceStone(World world, BlockPos pos) {
+		Chunk chunk = world.getChunk(pos);
+		ExtendedBlockStorage storage = chunk.getBlockStorageArray()[pos.getY() >> 4];
+		if (storage == null) {
+			world.setBlockState(pos, state, 16);
+			return;
+		}
+		storage.set(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state);
+		chunk.markDirty();
+	}
+
 	public boolean canPlaceBlock(World world, BlockPos pos) {
 		return world.getBlockState(pos).getBlock() == Blocks.STONE;
 	}

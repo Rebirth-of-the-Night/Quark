@@ -118,6 +118,13 @@ public class UndergroundBiomeGenerator extends MultiChunkFeatureGenerator {
 		public final List<BlockPos> insideList = new LinkedList<>();
 		
 		public final Map<BlockPos, EnumFacing> wallMap = new HashMap<>();
+
+		public static final int UNKNOWN = Integer.MIN_VALUE;
+		public final int[] skyBlockingY = new int[256];
+
+		{
+			Arrays.fill(skyBlockingY, UNKNOWN);
+		}
 		
 	}
 }
