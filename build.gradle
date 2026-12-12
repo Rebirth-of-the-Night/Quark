@@ -14,11 +14,14 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(8)
 
 sourceSets {
     api
+    pistonApiStubs
     main.compileClasspath += api.output
+    main.compileClasspath += pistonApiStubs.output
 }
 
 configurations {
     apiCompileOnly.extendsFrom minecraft
+    pistonApiStubsCompileOnly.extendsFrom minecraft
 }
 
 minecraft {

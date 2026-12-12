@@ -23,12 +23,11 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import vazkii.arl.block.BlockMod;
-import vazkii.quark.api.ICollateralMover;
 import vazkii.quark.base.block.IQuarkBlock;
 
 import javax.annotation.Nonnull;
 
-public class BlockIronRod extends BlockMod implements IQuarkBlock, ICollateralMover {
+public class BlockIronRod extends BlockMod implements IQuarkBlock {
 
 	protected static final AxisAlignedBB IRON_ROD_VERTICAL_AABB = new AxisAlignedBB(0.375D, 0.0D, 0.375D, 0.625D, 1.0D, 0.625D);
 	protected static final AxisAlignedBB IRON_ROD_NS_AABB = new AxisAlignedBB(0.375D, 0.375D, 0.0D, 0.625D, 0.625D, 1.0D);
@@ -45,16 +44,6 @@ public class BlockIronRod extends BlockMod implements IQuarkBlock, ICollateralMo
 		setCreativeTab(CreativeTabs.REDSTONE);
 	}
 	
-	@Override
-	public boolean isCollateralMover(World world, BlockPos source, EnumFacing moveDirection, BlockPos pos) {
-		return moveDirection == world.getBlockState(pos).getValue(FACING);
-	}
-	
-	@Override
-	public MoveResult getCollateralMovement(World world, BlockPos source, EnumFacing moveDirection, EnumFacing side, BlockPos pos) {
-		return side == moveDirection ? MoveResult.BREAK : MoveResult.SKIP;
-	}
-
 	@Override
 	public boolean isOpaqueCube(IBlockState state) {
 		return false;

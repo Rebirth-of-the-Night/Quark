@@ -24,7 +24,6 @@ import vazkii.quark.automation.feature.Gravisand;
 import vazkii.quark.automation.feature.MetalButtons;
 import vazkii.quark.automation.feature.ObsidianPressurePlate;
 import vazkii.quark.automation.feature.PistonSpikes;
-import vazkii.quark.automation.feature.PistonsMoveTEs;
 import vazkii.quark.automation.feature.PistonsPushPullItems;
 import vazkii.quark.automation.feature.RainDetector;
 import vazkii.quark.automation.feature.RedstoneInductor;
@@ -42,7 +41,6 @@ public class QuarkAutomation extends Module {
 		registerFeature(new EnderWatcher());
 		registerFeature(new PistonSpikes(), "Piston Block Breakers");
 		registerFeature(new AnimalsEatFloorFood());
-		registerFeature(new PistonsMoveTEs());
 		registerFeature(new DispensersPlaceBlocks());
 		registerFeature(new DispenserRecords());
 		registerFeature(new PistonsPushPullItems(), "Pistons Push and Pull Items");

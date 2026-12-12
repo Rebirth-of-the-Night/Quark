@@ -10,21 +10,14 @@
  */
 package vazkii.quark.client.feature;
 
-import net.minecraft.block.Block;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.color.BlockColors;
-import net.minecraft.client.renderer.color.IBlockColor;
-import net.minecraft.init.Blocks;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import net.minecraftforge.registries.IRegistryDelegate;
+import net.minecraft.world.biome.Biome;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import vazkii.quark.base.module.Feature;
 
-import java.lang.reflect.Field;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 
 public class GreenerGrass extends Feature {
 
@@ -33,7 +26,8 @@ public class GreenerGrass extends Feature {
     public static boolean absoluteValues;
     public static int redShift, greenShift, blueShift;
 
-    public static List<String> extraBlocks;
+    private static String[] biomeBlacklistNames;
+    private static Set<Biome> biomeBlacklist = Collections.emptySet();
 
     @Override
     public void setupConfig() {
@@ -46,71 +40,52 @@ public class GreenerGrass extends Feature {
         greenShift = loadPropInt("Shift greens by", "", 30);
         blueShift = loadPropInt("Shift blues by", "", -30);
 
-        extraBlocks = Arrays.asList(loadPropStringList("Extra blocks", "",
-                new String[] { "buildingbrickscompatvanilla:grass_slab", "buildingbrickscompatvanilla:grass_step",
-                        "buildingbrickscompatvanilla:grass_corner", "buildingbrickscompatvanilla:grass_vertical_slab",
-                        "buildingbrickscompatvanilla:grass_stairs", "betterwithmods:dirt_slab", "biomesoplenty:plant_0",
-                        "biomesoplenty:plant_1", "biomesoplenty:leaves_1", "biomesoplenty:leaves_2",
-                        "biomesoplenty:leaves_3", "biomesoplenty:leaves_4", "biomesoplenty:leaves_5",
-                        "biomesoplenty:grass" }));
+        biomeBlacklistNames = loadPropStringList("Biome blacklist",
+                "Biomes whose grass and foliage keep their own colors, such as biomes that are meant to look pale or dead.",
+                new String[] { "palebloom:pale_garden" });
+        resolveBiomeBlacklist();
     }
 
     @Override
-    @SideOnly(Side.CLIENT)
-    public void initClient() {
-        registerGreenerColor(Blocks.GRASS, Blocks.TALLGRASS, Blocks.DOUBLE_PLANT, Blocks.REEDS);
-        if (affectFoliage)
-            registerGreenerColor(Blocks.LEAVES, Blocks.LEAVES2, Blocks.VINE);
-
-        for (String s : extraBlocks) {
-            Block b = Block.REGISTRY.getObject(new ResourceLocation(s));
-            registerGreenerColor(b);
-        }
+    public void postInit() {
+        resolveBiomeBlacklist();
     }
 
-    @SideOnly(Side.CLIENT)
-    @SuppressWarnings("unchecked")
-    private void registerGreenerColor(Block... blocks) {
-        BlockColors colors = Minecraft.getMinecraft().getBlockColors();
-
-        try {
-            Field bcm = BlockColors.class.getDeclaredField("blockColorMap");
-            bcm.setAccessible(true);
-            Map<IRegistryDelegate<Block>, IBlockColor> map = (Map<IRegistryDelegate<Block>, IBlockColor>) bcm.get(colors);
-            
-            for (Block b : blocks) {
-                IBlockColor color = map.get(b.delegate);
-                if (color != null)
-                    colors.registerBlockColorHandler(getGreenerColor(color), b);
-            }
-        } catch (IllegalArgumentException | IllegalAccessException | NoSuchFieldException | SecurityException ignored) {
+    private static void resolveBiomeBlacklist() {
+        Set<Biome> biomes = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (String name : biomeBlacklistNames) {
+            Biome biome = ForgeRegistries.BIOMES.getValue(new ResourceLocation(name));
+            if (biome != null)
+                biomes.add(biome);
         }
+        biomeBlacklist = biomes;
+    }
 
-		
-	}
+    public static int getGrassColor(Biome biome, int color) {
+        return biomeBlacklist.contains(biome) ? color : shift(color);
+    }
 
-	@SideOnly(Side.CLIENT)
-	private IBlockColor getGreenerColor(IBlockColor color) {
-		return (state, world, pos, tintIndex) -> {
-			int originalColor = color.colorMultiplier(state, world, pos, tintIndex);
+    public static int getFoliageColor(Biome biome, int color) {
+        return !affectFoliage || biomeBlacklist.contains(biome) ? color : shift(color);
+    }
 
-			int r = originalColor >> 16 & 0xFF;
-			int g = originalColor >> 8 & 0xFF;
-			int b = originalColor & 0xFF;
+    private static int shift(int color) {
+        if (absoluteValues)
+            return clamp(redShift) << 16 | clamp(greenShift) << 8 | clamp(blueShift);
 
-			int shiftRed = alphaGrass ? 30 : redShift;
-			int shiftGreen = alphaGrass ? 120 : greenShift;
-			int shiftBlue = alphaGrass ? 30 : blueShift;
+        int r = clamp((color >> 16 & 0xFF) + (alphaGrass ? 30 : redShift));
+        int g = clamp((color >> 8 & 0xFF) + (alphaGrass ? 120 : greenShift));
+        int b = clamp((color & 0xFF) + (alphaGrass ? 30 : blueShift));
+        return r << 16 | g << 8 | b;
+    }
 
-			if (absoluteValues)
-				return (Math.max(0, Math.min(0xFF, redShift)) << 16) + Math.max(0, Math.min(0xFF, greenShift) << 8) + Math.max(0, Math.min(0xFF, blueShift));
-			return (Math.max(0, Math.min(0xFF, r + shiftRed)) << 16) + Math.max(0, Math.min(0xFF, g + shiftGreen) << 8) + Math.max(0, Math.min(0xFF, b + shiftBlue));
-		};
-	}
-	
-	@Override
-	public String[] getIncompatibleMods() {
-		return new String[] { "sereneseasons" };
-	}
+    private static int clamp(int value) {
+        return Math.max(0, Math.min(0xFF, value));
+    }
+
+    @Override
+    public String[] getIncompatibleMods() {
+        return new String[] { "sereneseasons" };
+    }
 
 }

@@ -74,7 +74,7 @@ public class UndergroundBiomeGenerator extends MultiChunkFeatureGenerator {
 		
 		UndergroundBiomeGenerationContext context = new UndergroundBiomeGenerationContext();
 
-		forEachChunkBlock(chunkX, chunkZ, centerY - radiusY, centerY + radiusY, (pos) -> {
+		forEachChunkBlockNear(chunkX, chunkZ, center, radiusX, radiusZ, centerY - radiusY, centerY + radiusY, (pos) -> {
 			int x = pos.getX() - centerX;
 			int y = pos.getY() - centerY;
 			int z = pos.getZ() - centerZ;
@@ -118,6 +118,13 @@ public class UndergroundBiomeGenerator extends MultiChunkFeatureGenerator {
 		public final List<BlockPos> insideList = new LinkedList<>();
 		
 		public final Map<BlockPos, EnumFacing> wallMap = new HashMap<>();
+
+		public static final int UNKNOWN = Integer.MIN_VALUE;
+		public final int[] skyBlockingY = new int[256];
+
+		{
+			Arrays.fill(skyBlockingY, UNKNOWN);
+		}
 		
 	}
 }

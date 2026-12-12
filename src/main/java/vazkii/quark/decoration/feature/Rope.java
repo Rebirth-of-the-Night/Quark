@@ -1,13 +1,17 @@
 package vazkii.quark.decoration.feature;
 
+import com.google.common.collect.Lists;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDispenser;
+import net.minecraft.block.BlockJukebox;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.dispenser.IBlockSource;
 import net.minecraft.init.Bootstrap;
 import net.minecraft.item.Item;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
@@ -19,18 +23,22 @@ import vazkii.quark.base.module.Feature;
 import vazkii.quark.decoration.block.BlockRope;
 
 import javax.annotation.Nonnull;
+import java.util.List;
 
 public class Rope extends Feature {
 
 	public static Block rope;
 	
-	public static boolean forceEnableMoveTEs;
+	public static boolean moveTileEntities;
+	public static List<String> movementBlacklist;
 	public static int recipeCount;
 	public static boolean enableDispenser;
 	
 	@Override
 	public void setupConfig() {
-		forceEnableMoveTEs = loadPropBool("Force Enable Move TEs", "Set to true to allow ropes to move Tile Entities even if Pistons Push TEs is disabled.\nNote that ropes will still use the same blacklist.", false);
+		moveTileEntities = loadPropBool("Move Tile Entities", "Set to false to stop ropes from moving blocks with Tile Entities.", true);
+		movementBlacklist = Lists.newArrayList(loadPropStringList("Tile Entity Movement Blacklist", "Blocks with Tile Entities that ropes should not be able to move.\nYou can specify just mod names here, and all blocks from that mod will be disabled.",
+				new String[] { "minecraft:mob_spawner", "integrateddynamics:cable", "randomthings:blockbreaker", "minecraft:trapped_chest", "quark:custom_chest_trap" }));
 		recipeCount = loadPropInt("Recipe Output", "", 2);
 		enableDispenser = loadPropBool("Enable Dispenser", "", true);
 	}
@@ -86,5 +94,17 @@ public class Rope extends Feature {
 		}
 		
 	}
-	
+
+	public static boolean canMoveTileEntity(IBlockState state) {
+		if (!moveTileEntities)
+			return false;
+
+		// Playing jukeboxes stay put so the music can be stopped, and ender chests are obsidian
+		if ((state.getPropertyKeys().contains(BlockJukebox.HAS_RECORD) && state.getValue(BlockJukebox.HAS_RECORD)) || state.getBlock() == Blocks.ENDER_CHEST)
+			return false;
+
+		ResourceLocation res = state.getBlock().getRegistryName();
+		return res == null || !(movementBlacklist.contains(res.toString()) || movementBlacklist.contains(res.getNamespace()));
+	}
+
 }

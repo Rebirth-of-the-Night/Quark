@@ -106,6 +106,16 @@ public class VariedDungeons extends Feature {
 		return j2 >= 1 && j2 <= 5;
 	}
 
+	// Positions are chunk origin + 8..23; rotated templates can reach outside the populated 2x2 chunk area
+	private static boolean fitsPopulationArea(BlockPos position, PlacementSettings settings, BlockPos size) {
+		int areaX = ((position.getX() - 8) >> 4) << 4;
+		int areaZ = ((position.getZ() - 8) >> 4) << 4;
+		BlockPos cornerA = position.add(Template.transformedBlockPos(settings, BlockPos.ORIGIN));
+		BlockPos cornerB = position.add(Template.transformedBlockPos(settings, size.add(-1, -1, -1)));
+		return Math.min(cornerA.getX(), cornerB.getX()) >= areaX && Math.max(cornerA.getX(), cornerB.getX()) <= areaX + 31
+				&& Math.min(cornerA.getZ(), cornerB.getZ()) >= areaZ && Math.max(cornerA.getZ(), cornerB.getZ()) <= areaZ + 31;
+	}
+
 	public void placeDungeonAt(WorldServer world, Random rand, BlockPos position) {
 		int dungeonType = rand.nextInt(10);
 
@@ -115,6 +125,9 @@ public class VariedDungeons extends Feature {
 		settings.setRotation(Rotation.values()[rand.nextInt(Rotation.values().length)]);
 
 		BlockPos size = template.getSize();
+		if (!fitsPopulationArea(position, settings, size))
+			return;
+
 		for (int x = 0; x < size.getX(); x++)
 			for (int y = 0; y < size.getY(); y++)
 				for (int z = 0; z < size.getZ(); z++) {

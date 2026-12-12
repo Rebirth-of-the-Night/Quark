@@ -1,7 +1,6 @@
 package vazkii.quark.base.asm;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.state.BlockPistonStructureHelper;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
@@ -34,11 +33,8 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import vazkii.quark.automation.client.render.PistonTileEntityRenderer;
 import vazkii.quark.automation.feature.ChainLinkage;
-import vazkii.quark.automation.feature.PistonsMoveTEs;
 import vazkii.quark.automation.feature.PistonsPushPullItems;
-import vazkii.quark.base.handler.QuarkPistonStructureHelper;
 import vazkii.quark.client.feature.*;
 import vazkii.quark.decoration.feature.IronLadders;
 import vazkii.quark.decoration.feature.MoreBannerLayers;
@@ -110,16 +106,6 @@ public final class ASMHooks {
 		BoatBannerRenderer.renderBanner(boat, partial);
 	}
 
-	// ===== PISTON BLOCK BREAKERS & PISTONS MOVE TES & COLLATERAL PISTON MOVEMENT ===== //
-	
-	public static BlockPistonStructureHelper transformStructureHelper(BlockPistonStructureHelper helper, World world, BlockPos sourcePos, EnumFacing facing, boolean extending) {
-		return new QuarkPistonStructureHelper(helper, world, sourcePos, facing, extending);
-	}
-
-	public static void postPistonPush(BlockPistonStructureHelper helper, World world, EnumFacing facing, boolean extending) {
-		PistonsMoveTEs.detachTileEntities(world, helper, facing, extending);
-	}
-
 	// ===== BETTER CRAFT SHIFTING ===== //
 	
 	public static int getMaxInventoryBoundaryCrafting(int min, int max) {
@@ -136,21 +122,6 @@ public final class ASMHooks {
 
 	public static int getMinInventoryBoundaryVillager(int min, int max) {
 		return BetterCraftShifting.getMinInventoryBoundaryVillager(min, max);
-	}
-	
-	// ===== PISTONS MOVE TES ===== //
-	
-	public static boolean shouldPistonMoveTE(boolean te, IBlockState state) {
-		return PistonsMoveTEs.shouldMoveTE(te, state);
-	}
-	
-	public static boolean setPistonBlock(World world, BlockPos pos, IBlockState state, int flags) {
-		return PistonsMoveTEs.setPistonBlock(world, pos, state, flags);
-	}
-	
-	@SideOnly(Side.CLIENT)
-	public static boolean renderPistonBlock(TileEntityPiston piston, double x, double y, double z, float pTicks) {
-		return PistonTileEntityRenderer.renderPistonBlock(piston, x, y, z, pTicks);
 	}
 	
 	// ===== PISTONS PUSH/PULL ITEMS ===== //

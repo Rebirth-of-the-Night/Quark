@@ -31,11 +31,11 @@ public class ArchaeologistHouseGenerator implements IWorldGenerator {
 			int y = random.nextInt(Archaeologist.maxY - Archaeologist.minY) + Archaeologist.minY;
 			
 			BlockPos pos = new BlockPos(x, y, z);
-			setHouseAt(random, world, pos);
+			setHouseAt(random, world, pos, chunkX << 4, chunkZ << 4);
 		}
 	}
 	
-	private void setHouseAt(Random random, World world, BlockPos pos) {
+	private void setHouseAt(Random random, World world, BlockPos pos, int areaX, int areaZ) {
 		if (world.isAirBlock(pos) && world instanceof WorldServer) {
 			BlockPos down = pos.down();
 			while (world.isAirBlock(down)) {
@@ -49,25 +49,35 @@ public class ArchaeologistHouseGenerator implements IWorldGenerator {
 			while (world.isAirBlock(placePos)) {
 				placePos = placePos.offset(facing);
 				
-				if (world.isOutsideBuildHeight(placePos) || !world.isBlockLoaded(placePos))
+				if (world.isOutsideBuildHeight(placePos) || !isInArea(placePos.getX(), placePos.getZ(), areaX, areaZ, 0))
 					return;
 			}
 			
 			IBlockState placeState = world.getBlockState(placePos);
 			if (placeState.getMaterial() == Material.ROCK && placeState.isFullBlock()) {
-				generateHouse((WorldServer) world, placePos, facing);
+				generateHouse((WorldServer) world, placePos, facing, areaX, areaZ);
 			}
 		}
 
 	}
 
-	private void generateHouse(WorldServer world, BlockPos pos, EnumFacing face) {
+	// The populated area is the 2x2 chunks from the generating chunk; one block of margin keeps the template's neighbor updates inside it too
+	private static boolean isInArea(int x, int z, int areaX, int areaZ, int margin) {
+		return x >= areaX + margin && x <= areaX + 31 - margin && z >= areaZ + margin && z <= areaZ + 31 - margin;
+	}
+
+	private void generateHouse(WorldServer world, BlockPos pos, EnumFacing face, int areaX, int areaZ) {
 		MinecraftServer server = world.getMinecraftServer();
 		Template template = world.getStructureTemplateManager().getTemplate(server, Archaeologist.HOUSE_STRUCTURE);
 		PlacementSettings settings = new PlacementSettings();
 		settings.setRotation(RotationHandler.getRotationFromFacing(face));
 		
 		BlockPos placePos = pos.offset(face, 7);
+		BlockPos cornerA = placePos.add(Template.transformedBlockPos(settings, BlockPos.ORIGIN));
+		BlockPos cornerB = placePos.add(Template.transformedBlockPos(settings, template.getSize().add(-1, -1, -1)));
+		if (!isInArea(cornerA.getX(), cornerA.getZ(), areaX, areaZ, 1) || !isInArea(cornerB.getX(), cornerB.getZ(), areaX, areaZ, 1))
+			return;
+
 		template.addBlocksToWorld(world, placePos, settings);
 
 		Map<BlockPos, String> dataBlocks = template.getDataBlocks(placePos, settings);

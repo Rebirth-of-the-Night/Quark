@@ -54,22 +54,12 @@ public class ClassTransformer implements IClassTransformer, Opcodes {
 		registerLegacy("net.minecraft.entity.item.EntityMinecart", ClassTransformer::transformEntityMinecart);
 		registerLegacy("net.minecraft.client.renderer.entity.RenderManager", ClassTransformer::transformRenderManager);
 
-		// For Piston Logic Replacement
-		registerLegacy("net.minecraft.block.BlockPistonBase", ClassTransformer::transformPistonStructureHelper);
-
-		// For Pistons Move TEs
-		registerLegacy("net.minecraft.block.BlockPistonBase", ClassTransformer::transformBlockPistonBase);
-
 		// For Better Craft Shifting
 		registerLegacy("net.minecraft.inventory.ContainerWorkbench", ClassTransformer::transformContainerWorkbench);
 		registerLegacy("net.minecraft.inventory.ContainerMerchant", ClassTransformer::transformContainerMerchant);
 
-		// For Pistons Move TEs
-		registerLegacy("net.minecraft.tileentity.TileEntityPiston", ClassTransformer::transformTileEntityPiston);
-
 		// For Pistons Push and Pull Items
 		registerLegacy("net.minecraft.tileentity.TileEntityPiston", ClassTransformer::transformTileEntityPistonUpdate);
-		registerLegacy("net.minecraft.client.renderer.tileentity.TileEntityPistonRenderer", ClassTransformer::transformTileEntityPistonRenderer);
 
 		// For Improved Sleeping
 		registerLegacy("net.minecraft.world.WorldServer", ClassTransformer::transformWorldServer);
@@ -341,96 +331,6 @@ public class ClassTransformer implements IClassTransformer, Opcodes {
 	}
 
 	@Deprecated
-	private static byte[] transformBlockPistonBase(byte[] basicClass) {
-		//Modify the result of the first Block.hasTileEntity call in canPush with ASMHooks.shouldPistonMoveTE(result, state)
-		MethodSignature sig1 = new MethodSignature("canPush", "func_185646_a", "(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;ZLnet/minecraft/util/EnumFacing;)Z");
-		//Insert ASMHooks.postPistonPush(helper, world, facing, extending) before the first getBlocksToMove call in doMove (helper loaded as localvar #5, brittle)
-		MethodSignature sig2 = new MethodSignature("doMove", "func_176319_a", "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;Z)Z");
-
-		String targetClazz = "net/minecraft/block/state/BlockPistonStructureHelper";
-
-		MethodSignature target = new MethodSignature("hasTileEntity", "", "(Lnet/minecraft/block/state/IBlockState;)Z");
-		MethodSignature target2 = new MethodSignature("getBlocksToMove", "func_177254_c", "()Ljava/util/List;");
-
-		return transform(basicClass,
-				forMethod(sig1, combine(
-						(AbstractInsnNode node) -> { // Filter
-							return node.getOpcode() == INVOKEVIRTUAL && target.matches((MethodInsnNode) node);
-						},
-						(MethodNode method, AbstractInsnNode node) -> { // Action
-							InsnList newInstructions = new InsnList();
-
-							newInstructions.add(new VarInsnNode(ALOAD, 0));
-							newInstructions.add(new MethodInsnNode(INVOKESTATIC, ASM_HOOKS, "shouldPistonMoveTE", "(ZLnet/minecraft/block/state/IBlockState;)Z", false));
-
-							method.instructions.insert(node, newInstructions);
-							return true;
-						})),
-				forMethod(sig2, combine(
-						(AbstractInsnNode node) -> { // Filter
-							return node.getOpcode() == INVOKEVIRTUAL && ((MethodInsnNode) node).owner.equals(targetClazz) && target2.matches((MethodInsnNode) node);
-						},
-						(MethodNode method, AbstractInsnNode node) -> { // Action
-							InsnList newInstructions = new InsnList();
-
-							newInstructions.add(new VarInsnNode(ALOAD, 5));
-							newInstructions.add(new VarInsnNode(ALOAD, 1));
-							newInstructions.add(new VarInsnNode(ALOAD, 3));
-							newInstructions.add(new VarInsnNode(ILOAD, 4));
-							newInstructions.add(new MethodInsnNode(INVOKESTATIC, ASM_HOOKS, "postPistonPush", "(Lnet/minecraft/block/state/BlockPistonStructureHelper;Lnet/minecraft/world/World;Lnet/minecraft/util/EnumFacing;Z)V", false));
-
-							method.instructions.insertBefore(node, newInstructions);
-							return true;
-						})));
-	}
-
-	@Deprecated
-	private static byte[] transformPistonStructureHelper(byte[] basicClass) {
-		//Modify the first BlockPistonStructureHelper constructed in doMove and checkForMove with ASMHooks.transformStructureHelper(helper, world, pos, facing, extending)
-		//(checkForMove has no 'extending' param, so it uses 'true'. param 'facing' loaded as localvar #4, brittle)
-		MethodSignature sig2 = new MethodSignature("doMove", "func_176319_a", "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;Z)Z");
-		MethodSignature sig3 = new MethodSignature("checkForMove", "func_176316_e", "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;)V");
-
-		String targetClazz = "net/minecraft/block/state/BlockPistonStructureHelper";
-
-		MethodSignature target3 = new MethodSignature("<init>", "", "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;Z)V");
-
-		return transform(basicClass,
-				forMethod(sig2, combine(
-						(AbstractInsnNode node) -> { // Filter
-							return node.getOpcode() == INVOKESPECIAL && ((MethodInsnNode) node).owner.equals(targetClazz) && target3.matches((MethodInsnNode) node);
-						},
-						(MethodNode method, AbstractInsnNode node) -> { // Action
-							InsnList newInstructions = new InsnList();
-
-							newInstructions.add(new VarInsnNode(ALOAD, 1));
-							newInstructions.add(new VarInsnNode(ALOAD, 2));
-							newInstructions.add(new VarInsnNode(ALOAD, 3));
-							newInstructions.add(new VarInsnNode(ILOAD, 4));
-							newInstructions.add(new MethodInsnNode(INVOKESTATIC, ASM_HOOKS, "transformStructureHelper", "(Lnet/minecraft/block/state/BlockPistonStructureHelper;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;Z)Lnet/minecraft/block/state/BlockPistonStructureHelper;", false));
-
-							method.instructions.insert(node, newInstructions);
-							return true;
-						})),
-				forMethod(sig3, combine(
-						(AbstractInsnNode node) -> { // Filter
-							return node.getOpcode() == INVOKESPECIAL && ((MethodInsnNode) node).owner.equals(targetClazz) && target3.matches((MethodInsnNode) node);
-						},
-						(MethodNode method, AbstractInsnNode node) -> { // Action
-							InsnList newInstructions = new InsnList();
-
-							newInstructions.add(new VarInsnNode(ALOAD, 1));
-							newInstructions.add(new VarInsnNode(ALOAD, 2));
-							newInstructions.add(new VarInsnNode(ALOAD, 4));
-							newInstructions.add(new InsnNode(ICONST_1));
-							newInstructions.add(new MethodInsnNode(INVOKESTATIC, ASM_HOOKS, "transformStructureHelper", "(Lnet/minecraft/block/state/BlockPistonStructureHelper;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;Z)Lnet/minecraft/block/state/BlockPistonStructureHelper;", false));
-
-							method.instructions.insert(node, newInstructions);
-							return true;
-						})));
-	}
-
-	@Deprecated
 	private static byte[] transformContainerWorkbench(byte[] basicClass) {
 		return transformTransferStackInSlot(basicClass, "getMinInventoryBoundaryCrafting", "getMaxInventoryBoundaryCrafting");
 	}
@@ -486,36 +386,6 @@ public class ClassTransformer implements IClassTransformer, Opcodes {
 	}
 
 	@Deprecated
-	private static byte[] transformTileEntityPiston(byte[] basicClass) {
-		//Replace the first World.setBlockState call in 'clearPistonTileEntity' and 'update' with ASMHooks.setPistonBlock(world, pos, state, flags)
-		MethodSignature clearPistonTileEntitySig = new MethodSignature("clearPistonTileEntity", "func_145866_f", "()V");
-		MethodSignature updateSig = new MethodSignature("update", "func_73660_a", "()V");
-
-		MethodSignature target = new MethodSignature("setBlockState", "func_180501_a", "(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;I)Z");
-
-		MethodAction setPistonBlockAction = combine(
-				(AbstractInsnNode node) -> { // Filter
-					return node.getOpcode() == INVOKEVIRTUAL && target.matches((MethodInsnNode) node);
-				},
-				(MethodNode method, AbstractInsnNode node) -> { // Action
-					InsnList newInstructions = new InsnList();
-
-					newInstructions.add(new MethodInsnNode(INVOKESTATIC, ASM_HOOKS, "setPistonBlock", "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;I)Z", false));
-
-					method.instructions.insert(node, newInstructions);
-					method.instructions.remove(node);
-
-					return true;
-				});
-
-		byte[] transClass = basicClass;
-		transClass = transform(transClass, forMethod(clearPistonTileEntitySig, setPistonBlockAction));
-		transClass = transform(transClass, forMethod(updateSig, setPistonBlockAction));
-
-		return transClass;
-	}
-
-	@Deprecated
 	private static byte[] transformTileEntityPistonUpdate(byte[] basicClass) {
 		//Insert ASMHooks.onPistonUpdate(this) at the start of 'update'
 		MethodSignature updateSig = new MethodSignature("update", "func_73660_a", "()V");
@@ -530,33 +400,6 @@ public class ClassTransformer implements IClassTransformer, Opcodes {
 
 			return true;
 		}));
-	}
-
-	@Deprecated
-	private static byte[] transformTileEntityPistonRenderer(byte[] basicClass) {
-		//Return at the start of 'render' if ASMHooks.renderPistonBlock(te, x, y, z, partialTicks) returns true
-		MethodSignature sig = new MethodSignature("render", "func_192841_a", "(Lnet/minecraft/tileentity/TileEntityPiston;DDDFIF)V");
-
-		MethodSignature target = new MethodSignature("draw", "func_78381_a", "()V");
-
-		return transform(basicClass, forMethod(sig, (MethodNode method) -> {
-					InsnList newInstructions = new InsnList();
-
-					LabelNode escape = new LabelNode();
-
-					newInstructions.add(new VarInsnNode(ALOAD, 1));
-					newInstructions.add(new VarInsnNode(DLOAD, 2));
-					newInstructions.add(new VarInsnNode(DLOAD, 4));
-					newInstructions.add(new VarInsnNode(DLOAD, 6));
-					newInstructions.add(new VarInsnNode(FLOAD, 8));
-					newInstructions.add(new MethodInsnNode(INVOKESTATIC, ASM_HOOKS, "renderPistonBlock", "(Lnet/minecraft/tileentity/TileEntityPiston;DDDF)Z", false));
-					newInstructions.add(new JumpInsnNode(IFEQ, escape));
-					newInstructions.add(new InsnNode(RETURN));
-					newInstructions.add(escape);
-
-					method.instructions.insertBefore(method.instructions.getFirst(), newInstructions);
-					return true;
-				}));
 	}
 
 	@Deprecated
